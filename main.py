@@ -1,5 +1,6 @@
 import subprocess
 from argparse import ArgumentParser
+from itertools import product
 
 parser = ArgumentParser()
 
@@ -10,14 +11,40 @@ parser.add_argument("-s", "--solver", default="glucose-syrup", type=str, help=("
 parser.add_argument("-v", "--verb", default=1, type=int, choices=range(0,2), help=("Verbosity of the SAT solver used."))
 
 
-def encode(n, k):
+map = {
+    0: (-1, -1),
+    1: (-1, 0),
+    2: (-1, 1),
+    3: (0, -1),
+    4: (0, 1),
+    5: (1, -1),
+    6: (1, 0),
+    7: (1, 1),
+}
 
-    cnf = [
-        [1,2,3],
-        [-2,4]
-    ] 
-    nr_vars = 4
-    return (cnf, nr_vars)
+def encode(n, k):
+    # N denotes the size of the grid with shells while n denotes the size of the original grid
+    N = n+4
+
+    cnf = []
+    for i in range(N):
+        for j in range(N):
+            # if we are dealing with one of the shell cells, it has to be dead
+            if i in [0, 1, N-2, N-1] or j in [0, 1, N-2, N-1]:
+                cnf.append([-(i*N+j+1)])
+
+            # if we're not in the very outer shell, apply the rules of still-life
+            if i not in [0, N-1] and j not in [0, N-1]:
+                for values in product([0, 1], repeat=9):
+                    c = values[0]            # the cell itself: 1 = alive, 0 = dead
+                    neighbours = values[1:]  # its 8 neighbours
+                    m = sum(neighbours)      # how many of them are alive
+                    print(c, neighbours, m)
+
+
+
+
+    return cnf, nr_vars
 
 
 def call_solver(cnf, nr_vars, output_name, solver_name, verbosity):
