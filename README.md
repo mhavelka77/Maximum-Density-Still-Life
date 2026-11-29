@@ -34,7 +34,16 @@ We then need to encode the following into our logical theory:
 
 #### Encoding of Still-life rules
 
+
+
+
 #### Encoding of the number requirement 
+
+The initial naive idea that comes to mind is to simply try to enumerate all possibilities of how >N live cells could exist. This however immediately explodes into astronomical values due the exponential nature of picking a subset out of the set. It also naturally gives a formula in DNF which is not what we aim for.
+
+A better idea is to implement additional counter variables, that for each i,k say if there is at least k live cells in the first i cells.
+This can then be elegantly expressed in formulas, because if a certain variable like this for i,k is true, it must mean that either the variable for i-1,k is true, or i-1,k-1 is true and also the k-th cell is alive. 
+This gives a nice inductive expression for each of those variables and doesn't scale exponentially.
 
 
 ### Formal description of Encoding
