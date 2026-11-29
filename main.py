@@ -6,10 +6,11 @@ parser = ArgumentParser()
 
 parser.add_argument("-k", "--inputK", default=36, type=int, help=("Minimal number of live cells of the still life solution"))
 parser.add_argument("-n", "--inputN", default=8, type=int, help=("Size of the nxn grid"))
+parser.add_argument("-i", "--input", default=None, type=str, help=("Instance file containing two numbers, N and K. Overrides -n and -k."))
 parser.add_argument("-o", "--output", default="formula.cnf", type=str, help=("Output file for the DIMACS format (i.e. the CNF formula)."))
 parser.add_argument("-s", "--solver", default="glucose-syrup", type=str, help=("The SAT solver to be used."))
 parser.add_argument("-v", "--verb", default=1, type=int, choices=range(0,2), help=("Verbosity of the SAT solver used."))
-parser.add_argument("-r", "--raw", default=0, type=int, choices=range(0,1), help=("Print raw output of the solver above the decoded result"))
+parser.add_argument("-r", "--raw", default=0, type=int, choices=range(0,2), help=("Print raw output of the solver above the decoded result"))
 
 def encode(n, k):
     # N denotes the size of the grid with shells while n denotes the size of the original grid
@@ -90,8 +91,11 @@ def print_result(result, args):
         for line in result.stdout.decode('utf-8').split('\n'):
             print(line)
 
-    if (result.returncode == 20):
-        print("The assignment for your arguments could not be found. K is likely too high.")
+    if result.returncode == 20:
+        print("The assignment for your arguments does not exist (if you trust Glucose). K is likely too high.")
+        return
+    if not result.returncode == 10:
+        print("Something went wrong calling Glucose.")
         return
 
     model = ""
@@ -115,6 +119,12 @@ def print_result(result, args):
 
 def main():
     args = parser.parse_args()
+
+    # an instance file holds the two numbers N and K
+    if args.input:
+        with open(args.input) as file:
+            args.inputN, args.inputK = [int(x) for x in file.read().split()]
+
     if args.inputK > args.inputN**2 or args.inputK < 1:
         print("Please provide sensible arguments!")
         return
