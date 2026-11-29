@@ -12,14 +12,15 @@ parser.add_argument("-v", "--verb", default=1, type=int, choices=range(0,2), hel
 
 
 map = {
-    0: (-1, -1),
-    1: (-1, 0),
-    2: (-1, 1),
-    3: (0, -1),
-    4: (0, 1),
-    5: (1, -1),
-    6: (1, 0),
-    7: (1, 1),
+    0: (0, 0),
+    1: (-1, -1),
+    2: (-1, 0),
+    3: (-1, 1),
+    4: (0, -1),
+    5: (0, 1),
+    6: (1, -1),
+    7: (1, 0),
+    8: (1, 1),
 }
 
 def encode(n, k):
@@ -36,13 +37,20 @@ def encode(n, k):
             # if we're not in the very outer shell, apply the rules of still-life
             if i not in [0, N-1] and j not in [0, N-1]:
                 for values in product([0, 1], repeat=9):
-                    c = values[0]            # the cell itself: 1 = alive, 0 = dead
-                    neighbours = values[1:]  # its 8 neighbours
-                    m = sum(neighbours)      # how many of them are alive
-                    print(c, neighbours, m)
+                    center = values[0]
+                    neighbours = values[1:]
+                    live_n = sum(neighbours)
 
+                    # if this particular occurence breaks still-life, ban it
+                    if (center and live_n not in [2,3]) or (not center and live_n == 3):
+                        rule = []
+                        for p in len(values):
+                            sign = 1 if values[p] else -1
+                            direction = map[p]
+                            variable = (i+direction[0])*N + (j+direction[1]) + 1
 
-
+                            rule.append(sign*variable)
+                        cnf.append(rule)
 
     return cnf, nr_vars
 
