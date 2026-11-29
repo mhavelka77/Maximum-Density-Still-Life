@@ -62,8 +62,8 @@ def encode(n, k):
     def s(i, j):
       return M + (i-1)*k + j
 
-    for i in range(1, M):
-        for j in range(1, k):
+    for i in range(1, M+1):
+        for j in range(1, k+1):
             if (i == 1):
                 cnf.append([-s(i,j), i])
             else:
