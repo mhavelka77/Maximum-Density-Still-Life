@@ -11,23 +11,27 @@ parser.add_argument("-s", "--solver", default="glucose-syrup", type=str, help=("
 parser.add_argument("-v", "--verb", default=1, type=int, choices=range(0,2), help=("Verbosity of the SAT solver used."))
 
 
-map = {
-    0: (0, 0),
-    1: (-1, -1),
-    2: (-1, 0),
-    3: (-1, 1),
-    4: (0, -1),
-    5: (0, 1),
-    6: (1, -1),
-    7: (1, 0),
-    8: (1, 1),
-}
+
 
 def encode(n, k):
     # N denotes the size of the grid with shells while n denotes the size of the original grid
     N = n+4
 
     cnf = []
+
+    ### RULES OF STILL LIFE
+    direction_map = {
+        0: (0, 0),
+        1: (-1, -1),
+        2: (-1, 0),
+        3: (-1, 1),
+        4: (0, -1),
+        5: (0, 1),
+        6: (1, -1),
+        7: (1, 0),
+        8: (1, 1),
+    }
+
     for i in range(N):
         for j in range(N):
             # if we are dealing with one of the shell cells, it has to be dead
@@ -44,15 +48,35 @@ def encode(n, k):
                     # if this particular occurence breaks still-life, ban it
                     if (center and live_n not in [2,3]) or (not center and live_n == 3):
                         rule = []
-                        for p in len(values):
-                            sign = 1 if values[p] else -1
-                            direction = map[p]
+                        for p in range(len(values)):
+                            sign = -1 if values[p] else 1
+                            direction = direction_map[p]
                             variable = (i+direction[0])*N + (j+direction[1]) + 1
 
                             rule.append(sign*variable)
                         cnf.append(rule)
 
-    return cnf, nr_vars
+    ### MINIMUM DENSITY RULE 
+    M = N*N
+    ## translate additional variables to indices (base is M so they don't clash with cell variables)
+    def s(i, j):
+      return M + (i-1)*k + j
+
+    for i in range(1, M):
+        for j in range(1, k):
+            if (i == 1):
+                cnf.append([-s(i,j), i])
+            else:
+                cnf.append([-s(i,j), s(i-1,j), i])
+            if not j == 1:
+                if i == 1:
+                    cnf.append([-s(i,j)])
+                else:
+                    cnf.append([-s(i,j), s(i-1,j), s(i-1,j-1)])
+
+    cnf.append([s(M, k)])
+
+    return cnf, M + M*k
 
 
 def call_solver(cnf, nr_vars, output_name, solver_name, verbosity):
@@ -71,9 +95,12 @@ def print_result(result):
         return
  
 
-if __name__ == "__main__":
-
+def main():
     args = parser.parse_args()
+    if args.inputK > args.inputN**2 or args.inputK < 1:
+        print("Please provide sensible arguments!")
+        return
+
     cnf, nr_vars = encode(args.inputN, args.inputK)
 
     # call the SAT solver and get the result
@@ -81,3 +108,6 @@ if __name__ == "__main__":
 
     # interpret the result and print it in a human-readable format
     print_result(result)
+
+if __name__ == "__main__":
+    main()

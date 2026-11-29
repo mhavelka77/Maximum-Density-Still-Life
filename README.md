@@ -53,6 +53,8 @@ A better idea is to implement additional counter variables, that for each i,k sa
 This can then be elegantly expressed in formulas, because if a certain variable like this for i,k is true, it must mean that either the variable for i-1,k is true, or i-1,k-1 is true and also the k-th cell is alive. 
 This gives a nice inductive expression for each of those variables and doesn't scale exponentially.
 
+To simplify development, this counting mechanism is implemented on top of all the variables in the entended N+4 grid (as described above). Correctness is unaffected since the shell variables are guaranteed to remain 0, and it only affects time and space by a factor, doesn't change the complexity.
+
 
 ### Formal description of Encoding
 
