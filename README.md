@@ -34,8 +34,16 @@ We then need to encode the following into our logical theory:
 
 #### Encoding of Still-life rules
 
+For the still-life rules, we must ensure that every dead cell stays dead, and every alive cell stays alive. 
+This will require going through all the cells in the grid and for each one, encoding some rules according to the game of life, that ensure that.
 
+To achieve a result in CNF, we can think about this as banning all different possible ways a cell could change. Since there are always 8 neighbors of a cell for each 1 cell, there are 2^9 = 512 possible values they can be arranged in.
+Since this is a constant for every NxN square, we can just enumerate all of those 512 constalations of cells and if some would break the still-life rule, we "ban" it using a conjunction.
 
+This will work except for the edges of the grid, where weirdness could happen with cells beyond the original grid. (Rules of this problem say that we are isolated to this grid, but it is placed in an infinite grid, so we have to consider the cells beyond it aswell.)
+Basically this means that all the cells beyond this grid have to stay dead.
+To achieve this, I will consider two shells around the NxN grid, thus making the grid (N+4)x(N+4). 
+For the inner shell, all the normal rules will apply as for the rest of the normal grid, but additionally, a negated clause will be added for each of the variables, stating they have to start (and thus remain) dead. The very outer shell will only get the negation.
 
 #### Encoding of the number requirement 
 
