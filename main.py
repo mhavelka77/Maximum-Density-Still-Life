@@ -9,9 +9,7 @@ parser.add_argument("-n", "--inputN", default=8, type=int, help=("Size of the nx
 parser.add_argument("-o", "--output", default="formula.cnf", type=str, help=("Output file for the DIMACS format (i.e. the CNF formula)."))
 parser.add_argument("-s", "--solver", default="glucose-syrup", type=str, help=("The SAT solver to be used."))
 parser.add_argument("-v", "--verb", default=1, type=int, choices=range(0,2), help=("Verbosity of the SAT solver used."))
-
-
-
+parser.add_argument("-r", "--raw", default=0, type=int, choices=range(0,1), help=("Print raw output of the solver above the decoded result"))
 
 def encode(n, k):
     # N denotes the size of the grid with shells while n denotes the size of the original grid
@@ -79,20 +77,40 @@ def encode(n, k):
     return cnf, M + M*k
 
 
-def call_solver(cnf, nr_vars, output_name, solver_name, verbosity):
-    with open(output_name, "w") as file:
+def call_solver(cnf, nr_vars, args):
+    with open(args.output, "w") as file:
         file.write(f"p cnf {nr_vars} {len(cnf)}\n")
         for clause in cnf:
             file.write(f"{' '.join(str(lit) for lit in clause)} 0\n")
 
-    return subprocess.run([solver_name, '-model', '-verb=' + str(verbosity) , output_name], stdout=subprocess.PIPE)
+    return subprocess.run([args.solver, '-model', '-verb=' + str(args.verb), args.output], stdout=subprocess.PIPE)
 
-def print_result(result):
-    for line in result.stdout.decode('utf-8').split('\n'):
-        print(line)
+def print_result(result, args):
+    if args.raw:
+        for line in result.stdout.decode('utf-8').split('\n'):
+            print(line)
 
     if (result.returncode == 20):
+        print("The assignment for your arguments could not be found. K is likely too high.")
         return
+
+    model = ""
+    for line in result.stdout.decode('utf-8').split('\n'):
+        if line[:2] == 'v ':
+            model = line
+    model = [int(x) for x in model.split(' ')[1:-1]]
+
+    N = args.inputN+4
+    for i in range(N):
+        for j in range(N):
+            if i not in [0, 1, N-2, N-1] and j not in [0, 1, N-2, N-1]:
+                char = '*' if model[i*N + j]>0 else '.'
+                print(char, end='')
+
+        if i not in [0, 1, N-2, N-1]:
+            print()
+
+
  
 
 def main():
@@ -104,10 +122,10 @@ def main():
     cnf, nr_vars = encode(args.inputN, args.inputK)
 
     # call the SAT solver and get the result
-    result = call_solver(cnf, nr_vars, args.output, args.solver, args.verb)
+    result = call_solver(cnf, nr_vars, args)
 
     # interpret the result and print it in a human-readable format
-    print_result(result)
+    print_result(result, args)
 
 if __name__ == "__main__":
     main()
